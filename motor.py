@@ -1,7 +1,78 @@
+VALOARE = {"P": 100, "N": 320, "B": 330, "R": 500, "Q": 900, "K": 0}
+
+TABEL_PION = [
+    [0, 0, 0, 0, 0, 0, 0, 0],
+    [50, 50, 50, 50, 50, 50, 50, 50],
+    [10, 10, 20, 30, 30, 20, 10, 10],
+    [5, 5, 10, 25, 25, 10, 5, 5],
+    [0, 0, 0, 20, 20, 0, 0, 0],
+    [5, -5, -10, 0, 0, -10, -5, 5],
+    [5, 10, 10, -20, -20, 10, 10, 5],
+    [0, 0, 0, 0, 0, 0, 0, 0]
+]
+
+TABEL_CAL = [
+    [-50, -40, -30, -30, -30, -30, -40, -50],
+    [-40, -20, 0, 0, 0, 0, -20, -40],
+    [-30, 0, 10, 15, 15, 10, 0, -30],
+    [-30, 5, 15, 20, 20, 15, 5, -30],
+    [-30, 0, 15, 20, 20, 15, 0, -30],
+    [-30, 5, 10, 15, 15, 10, 5, -30],
+    [-40, -20, 0, 5, 5, 0, -20, -40],
+    [-50, -40, -30, -30, -30, -30, -40, -50]
+]
+
+TABEL_NEBUN = [
+    [-20, -10, -10, -10, -10, -10, -10, -20],
+    [-10, 0, 0, 0, 0, 0, 0, -10],
+    [-10, 0, 5, 10, 10, 5, 0, -10],
+    [-10, 5, 5, 10, 10, 5, 5, -10],
+    [-10, 0, 10, 10, 10, 10, 0, -10],
+    [-10, 10, 10, 10, 10, 10, 10, -10],
+    [-10, 5, 0, 0, 0, 0, 5, -10],
+    [-20, -10, -10, -10, -10, -10, -10, -20]
+]
+
+TABEL_TURN = [
+    [0, 0, 0, 0, 0, 0, 0, 0],
+    [5, 10, 10, 10, 10, 10, 10, 5],
+    [-5, 0, 0, 0, 0, 0, 0, -5],
+    [-5, 0, 0, 0, 0, 0, 0, -5],
+    [-5, 0, 0, 0, 0, 0, 0, -5],
+    [-5, 0, 0, 0, 0, 0, 0, -5],
+    [-5, 0, 0, 0, 0, 0, 0, -5],
+    [0, 0, 0, 5, 5, 0, 0, 0]
+]
+
+TABEL_REGINA = [
+    [-20, -10, -10, -5, -5, -10, -10, -20],
+    [-10, 0, 0, 0, 0, 0, 0, -10],
+    [-10, 0, 5, 5, 5, 5, 0, -10],
+    [-5, 0, 5, 5, 5, 5, 0, -5],
+    [0, 0, 5, 5, 5, 5, 0, -5],
+    [-10, 5, 5, 5, 5, 5, 0, -10],
+    [-10, 0, 5, 0, 0, 0, 0, -10],
+    [-20, -10, -10, -5, -5, -10, -10, -20]
+]
+
+TABEL_REGE = [
+    [-30, -40, -40, -50, -50, -40, -40, -30],
+    [-30, -40, -40, -50, -50, -40, -40, -30],
+    [-30, -40, -40, -50, -50, -40, -40, -30],
+    [-30, -40, -40, -50, -50, -40, -40, -30],
+    [-20, -30, -30, -40, -40, -30, -30, -20],
+    [-10, -20, -20, -20, -20, -20, -20, -10],
+    [20, 20, 0, 0, 0, 0, 20, 20],
+    [20, 30, 10, 0, 0, 10, 30, 20]
+]
+
 DIRECTII_CAL = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]
 DIRECTII_REGE = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]
 DIRECTII_TURN = [[-1, 0], [1, 0], [0, -1], [0, 1]]
 DIRECTII_NEBUN = [[-1, -1], [-1, 1], [1, -1], [1, 1]]
+
+MAT = 100000
+noduri_evaluate = 0
 
 
 class Stare:
@@ -201,6 +272,82 @@ def mutari_legale(s):
         if not in_sah(n, s.randul):
             rezultat.append(m)
     return rezultat
+
+
+def tabel_pentru(tip):
+    if tip == "P":
+        return TABEL_PION
+    if tip == "N":
+        return TABEL_CAL
+    if tip == "B":
+        return TABEL_NEBUN
+    if tip == "R":
+        return TABEL_TURN
+    if tip == "Q":
+        return TABEL_REGINA
+    return TABEL_REGE
+
+
+def evaluare(s, calculator):
+    global noduri_evaluate
+    noduri_evaluate = noduri_evaluate + 1
+    scor_alb = 0
+    scor_negru = 0
+    for i in range(8):
+        for j in range(8):
+            p = s.tabla[i][j]
+            if p == "--":
+                continue
+            tabel = tabel_pentru(p[1])
+            if p[0] == "w":
+                scor_alb = scor_alb + VALOARE[p[1]] + tabel[i][j]
+            else:
+                scor_negru = scor_negru + VALOARE[p[1]] + tabel[7 - i][j]
+    if calculator == "w":
+        return scor_alb - scor_negru
+    return scor_negru - scor_alb
+
+
+def minimax(s, adancime, e_max, calculator):
+    if adancime == 0:
+        return evaluare(s, calculator)
+
+    mutari = mutari_legale(s)
+    if len(mutari) == 0:
+        if in_sah(s, s.randul):
+            if e_max:
+                return -MAT - adancime
+            return MAT + adancime
+        return 0
+
+    if e_max:
+        cea_mai_buna = -MAT * 10
+        for m in mutari:
+            v = minimax(face_mutare(s, m), adancime - 1, False, calculator)
+            if v > cea_mai_buna:
+                cea_mai_buna = v
+    else:
+        cea_mai_buna = MAT * 10
+        for m in mutari:
+            v = minimax(face_mutare(s, m), adancime - 1, True, calculator)
+            if v < cea_mai_buna:
+                cea_mai_buna = v
+    return cea_mai_buna
+
+
+def alege_mutare(s, adancime):
+    global noduri_evaluate
+    noduri_evaluate = 0
+    calculator = s.randul
+    mutari = mutari_legale(s)
+    cea_mai_buna_mutare = None
+    cea_mai_buna_valoare = -MAT * 10
+    for m in mutari:
+        v = minimax(face_mutare(s, m), adancime - 1, False, calculator)
+        if v > cea_mai_buna_valoare or cea_mai_buna_mutare is None:
+            cea_mai_buna_valoare = v
+            cea_mai_buna_mutare = m
+    return cea_mai_buna_mutare
 
 
 def nume_patrat(r, c):
