@@ -66,6 +66,17 @@ TABEL_REGE = [
     [20, 30, 10, 0, 0, 10, 30, 20]
 ]
 
+TABEL_REGE_FINAL = [
+    [-50, -40, -30, -20, -20, -30, -40, -50],
+    [-30, -20, -10, 0, 0, -10, -20, -30],
+    [-30, -10, 20, 30, 30, 20, -10, -30],
+    [-30, -10, 30, 40, 40, 30, -10, -30],
+    [-30, -10, 30, 40, 40, 30, -10, -30],
+    [-30, -10, 20, 30, 30, 20, -10, -30],
+    [-30, -30, 0, 0, 0, 0, -30, -30],
+    [-50, -30, -30, -30, -30, -30, -30, -50]
+]
+
 DIRECTII_CAL = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]
 DIRECTII_REGE = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]
 DIRECTII_TURN = [[-1, 0], [1, 0], [0, -1], [0, 1]]
@@ -84,6 +95,11 @@ class Stare:
                 linie.append("--")
             self.tabla.append(linie)
         self.randul = "w"
+        self.rocada_alb_mica = True
+        self.rocada_alb_mare = True
+        self.rocada_negru_mica = True
+        self.rocada_negru_mare = True
+        self.en_passant = None
 
 
 def stare_initiala():
@@ -103,6 +119,11 @@ def copiaza_stare(s):
         for j in range(8):
             n.tabla[i][j] = s.tabla[i][j]
     n.randul = s.randul
+    n.rocada_alb_mica = s.rocada_alb_mica
+    n.rocada_alb_mare = s.rocada_alb_mare
+    n.rocada_negru_mica = s.rocada_negru_mica
+    n.rocada_negru_mare = s.rocada_negru_mare
+    n.en_passant = s.en_passant
     return n
 
 
@@ -196,6 +217,8 @@ def mutari_pion(s, r, c, culoare, mutari):
             p = s.tabla[r2][c2]
             if p != "--" and p[0] != culoare:
                 mutari.append([r, c, r2, c2])
+            elif s.en_passant is not None and s.en_passant[0] == r2 and s.en_passant[1] == c2:
+                mutari.append([r, c, r2, c2])
 
 
 def mutari_salt(s, r, c, culoare, directii, mutari):
@@ -224,6 +247,28 @@ def mutari_glisare(s, r, c, culoare, directii, mutari):
             c2 = c2 + d[1]
 
 
+def mutari_rocada(s, r, c, culoare, mutari):
+    if culoare == "w":
+        mica = s.rocada_alb_mica
+        mare = s.rocada_alb_mare
+        linie = 7
+    else:
+        mica = s.rocada_negru_mica
+        mare = s.rocada_negru_mare
+        linie = 0
+    if r != linie or c != 4:
+        return
+    adv = adversar(culoare)
+    if mica and s.tabla[linie][7] == culoare + "R":
+        if s.tabla[linie][5] == "--" and s.tabla[linie][6] == "--":
+            if not patrat_atacat(s, linie, 4, adv) and not patrat_atacat(s, linie, 5, adv) and not patrat_atacat(s, linie, 6, adv):
+                mutari.append([linie, 4, linie, 6])
+    if mare and s.tabla[linie][0] == culoare + "R":
+        if s.tabla[linie][1] == "--" and s.tabla[linie][2] == "--" and s.tabla[linie][3] == "--":
+            if not patrat_atacat(s, linie, 4, adv) and not patrat_atacat(s, linie, 3, adv) and not patrat_atacat(s, linie, 2, adv):
+                mutari.append([linie, 4, linie, 2])
+
+
 def mutari_posibile(s):
     mutari = []
     culoare = s.randul
@@ -246,6 +291,7 @@ def mutari_posibile(s):
                 mutari_glisare(s, i, j, culoare, DIRECTII_NEBUN, mutari)
             elif tip == "K":
                 mutari_salt(s, i, j, culoare, DIRECTII_REGE, mutari)
+                mutari_rocada(s, i, j, culoare, mutari)
     return mutari
 
 
@@ -258,8 +304,39 @@ def face_mutare(s, m):
     piesa = n.tabla[r1][c1]
     n.tabla[r2][c2] = piesa
     n.tabla[r1][c1] = "--"
-    if piesa[1] == "P" and (r2 == 0 or r2 == 7):
-        n.tabla[r2][c2] = piesa[0] + "Q"
+    n.en_passant = None
+
+    if piesa[1] == "P":
+        if s.en_passant is not None and r2 == s.en_passant[0] and c2 == s.en_passant[1] and c1 != c2:
+            n.tabla[r1][c2] = "--"
+        if r2 - r1 == 2 or r1 - r2 == 2:
+            n.en_passant = [(r1 + r2) // 2, c1]
+        if r2 == 0 or r2 == 7:
+            n.tabla[r2][c2] = piesa[0] + "Q"
+
+    if piesa[1] == "K":
+        if c2 - c1 == 2:
+            n.tabla[r1][5] = n.tabla[r1][7]
+            n.tabla[r1][7] = "--"
+        if c1 - c2 == 2:
+            n.tabla[r1][3] = n.tabla[r1][0]
+            n.tabla[r1][0] = "--"
+        if piesa[0] == "w":
+            n.rocada_alb_mica = False
+            n.rocada_alb_mare = False
+        else:
+            n.rocada_negru_mica = False
+            n.rocada_negru_mare = False
+
+    if (r1 == 7 and c1 == 7) or (r2 == 7 and c2 == 7):
+        n.rocada_alb_mica = False
+    if (r1 == 7 and c1 == 0) or (r2 == 7 and c2 == 0):
+        n.rocada_alb_mare = False
+    if (r1 == 0 and c1 == 7) or (r2 == 0 and c2 == 7):
+        n.rocada_negru_mica = False
+    if (r1 == 0 and c1 == 0) or (r2 == 0 and c2 == 0):
+        n.rocada_negru_mare = False
+
     n.randul = adversar(s.randul)
     return n
 
@@ -274,7 +351,40 @@ def mutari_legale(s):
     return rezultat
 
 
-def tabel_pentru(tip):
+def este_captura(s, m):
+    if s.tabla[m[2]][m[3]] != "--":
+        return True
+    if s.tabla[m[0]][m[1]][1] == "P" and m[1] != m[3]:
+        return True
+    return False
+
+
+def ordoneaza_mutari(s, mutari):
+    capturi = []
+    altele = []
+    for m in mutari:
+        if este_captura(s, m):
+            capturi.append(m)
+        else:
+            altele.append(m)
+    for i in range(len(capturi)):
+        for j in range(i + 1, len(capturi)):
+            if valoare_captura(s, capturi[j]) > valoare_captura(s, capturi[i]):
+                aux = capturi[i]
+                capturi[i] = capturi[j]
+                capturi[j] = aux
+    return capturi + altele
+
+
+def valoare_captura(s, m):
+    victima = s.tabla[m[2]][m[3]]
+    atacator = s.tabla[m[0]][m[1]]
+    if victima == "--":
+        return 100
+    return VALOARE[victima[1]] * 10 - VALOARE[atacator[1]]
+
+
+def tabel_pentru(tip, final):
     if tip == "P":
         return TABEL_PION
     if tip == "N":
@@ -285,12 +395,65 @@ def tabel_pentru(tip):
         return TABEL_TURN
     if tip == "Q":
         return TABEL_REGINA
+    if final:
+        return TABEL_REGE_FINAL
     return TABEL_REGE
+
+
+def este_final(s):
+    material = 0
+    for i in range(8):
+        for j in range(8):
+            p = s.tabla[i][j]
+            if p != "--" and p[1] != "P" and p[1] != "K":
+                material = material + VALOARE[p[1]]
+    if material <= 2600:
+        return True
+    return False
+
+
+def siguranta_rege(s, culoare, final):
+    if final:
+        return 0
+    poz = gaseste_rege(s, culoare)
+    if poz is None:
+        return 0
+    r = poz[0]
+    c = poz[1]
+    if culoare == "w":
+        dr = -1
+    else:
+        dr = 1
+    scor = 0
+    for dc in [-1, 0, 1]:
+        c2 = c + dc
+        if c2 < 0 or c2 > 7:
+            continue
+        if pe_tabla(r + dr, c2) and s.tabla[r + dr][c2] == culoare + "P":
+            scor = scor + 15
+        elif pe_tabla(r + 2 * dr, c2) and s.tabla[r + 2 * dr][c2] == culoare + "P":
+            scor = scor + 8
+        else:
+            scor = scor - 15
+        pion_pe_coloana = False
+        for i in range(8):
+            if s.tabla[i][c2] == culoare + "P":
+                pion_pe_coloana = True
+        if not pion_pe_coloana:
+            scor = scor - 20
+    adv = adversar(culoare)
+    for d in DIRECTII_REGE:
+        r2 = r + d[0]
+        c2 = c + d[1]
+        if pe_tabla(r2, c2) and patrat_atacat(s, r2, c2, adv):
+            scor = scor - 10
+    return scor
 
 
 def evaluare(s, calculator):
     global noduri_evaluate
     noduri_evaluate = noduri_evaluate + 1
+    final = este_final(s)
     scor_alb = 0
     scor_negru = 0
     for i in range(8):
@@ -298,40 +461,97 @@ def evaluare(s, calculator):
             p = s.tabla[i][j]
             if p == "--":
                 continue
-            tabel = tabel_pentru(p[1])
+            tabel = tabel_pentru(p[1], final)
             if p[0] == "w":
                 scor_alb = scor_alb + VALOARE[p[1]] + tabel[i][j]
             else:
                 scor_negru = scor_negru + VALOARE[p[1]] + tabel[7 - i][j]
+    scor_alb = scor_alb + siguranta_rege(s, "w", final)
+    scor_negru = scor_negru + siguranta_rege(s, "b", final)
     if calculator == "w":
         return scor_alb - scor_negru
     return scor_negru - scor_alb
 
 
-def minimax(s, adancime, e_max, calculator):
-    if adancime == 0:
-        return evaluare(s, calculator)
+def cautare_capturi(s, alfa, beta, e_max, calculator, nivel):
+    valoare = evaluare(s, calculator)
+    if nivel == 0:
+        return valoare
+    if e_max:
+        if valoare >= beta:
+            return valoare
+        if valoare > alfa:
+            alfa = valoare
+    else:
+        if valoare <= alfa:
+            return valoare
+        if valoare < beta:
+            beta = valoare
+    mutari = ordoneaza_mutari(s, mutari_posibile(s))
+    for m in mutari:
+        if not este_captura(s, m):
+            continue
+        n = face_mutare(s, m)
+        if in_sah(n, s.randul):
+            continue
+        v = cautare_capturi(n, alfa, beta, not e_max, calculator, nivel - 1)
+        if e_max:
+            if v > valoare:
+                valoare = v
+            if v > alfa:
+                alfa = v
+        else:
+            if v < valoare:
+                valoare = v
+            if v < beta:
+                beta = v
+        if alfa >= beta:
+            break
+    return valoare
 
-    mutari = mutari_legale(s)
-    if len(mutari) == 0:
+
+def minimax(s, adancime, alfa, beta, e_max, calculator):
+    if adancime == 0:
+        return cautare_capturi(s, alfa, beta, e_max, calculator, 4)
+
+    mutari = ordoneaza_mutari(s, mutari_posibile(s))
+    are_mutari = False
+
+    if e_max:
+        cea_mai_buna = -MAT * 10
+        for m in mutari:
+            n = face_mutare(s, m)
+            if in_sah(n, s.randul):
+                continue
+            are_mutari = True
+            v = minimax(n, adancime - 1, alfa, beta, False, calculator)
+            if v > cea_mai_buna:
+                cea_mai_buna = v
+            if v > alfa:
+                alfa = v
+            if alfa >= beta:
+                break
+    else:
+        cea_mai_buna = MAT * 10
+        for m in mutari:
+            n = face_mutare(s, m)
+            if in_sah(n, s.randul):
+                continue
+            are_mutari = True
+            v = minimax(n, adancime - 1, alfa, beta, True, calculator)
+            if v < cea_mai_buna:
+                cea_mai_buna = v
+            if v < beta:
+                beta = v
+            if alfa >= beta:
+                break
+
+    if not are_mutari:
         if in_sah(s, s.randul):
             if e_max:
                 return -MAT - adancime
             return MAT + adancime
         return 0
-
-    if e_max:
-        cea_mai_buna = -MAT * 10
-        for m in mutari:
-            v = minimax(face_mutare(s, m), adancime - 1, False, calculator)
-            if v > cea_mai_buna:
-                cea_mai_buna = v
-    else:
-        cea_mai_buna = MAT * 10
-        for m in mutari:
-            v = minimax(face_mutare(s, m), adancime - 1, True, calculator)
-            if v < cea_mai_buna:
-                cea_mai_buna = v
     return cea_mai_buna
 
 
@@ -339,14 +559,19 @@ def alege_mutare(s, adancime):
     global noduri_evaluate
     noduri_evaluate = 0
     calculator = s.randul
-    mutari = mutari_legale(s)
+    mutari = ordoneaza_mutari(s, mutari_legale(s))
     cea_mai_buna_mutare = None
     cea_mai_buna_valoare = -MAT * 10
+    alfa = -MAT * 10
+    beta = MAT * 10
     for m in mutari:
-        v = minimax(face_mutare(s, m), adancime - 1, False, calculator)
+        n = face_mutare(s, m)
+        v = minimax(n, adancime - 1, alfa, beta, False, calculator)
         if v > cea_mai_buna_valoare or cea_mai_buna_mutare is None:
             cea_mai_buna_valoare = v
             cea_mai_buna_mutare = m
+        if v > alfa:
+            alfa = v
     return cea_mai_buna_mutare
 
 

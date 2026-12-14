@@ -2,7 +2,6 @@ import tkinter as tk
 import time
 import motor
 
-ADANCIME = 3
 LATURA = 70
 CULOARE_DESCHIS = "#f0d9b5"
 CULOARE_INCHIS = "#b58863"
@@ -108,8 +107,9 @@ def click(event):
 
 def mutare_calculator():
     global stare, ultima_mutare, asteapta_calculator
+    adancime = int(nivel.get())
     inceput = time.time()
-    m = motor.alege_mutare(stare, ADANCIME)
+    m = motor.alege_mutare(stare, adancime)
     durata = time.time() - inceput
     stare = motor.face_mutare(stare, m)
     ultima_mutare = m
@@ -140,7 +140,7 @@ def joc_nou():
 
 
 fereastra = tk.Tk()
-fereastra.title("Sah - Minimax")
+fereastra.title("Sah - Minimax cu retezare alfa-beta")
 fereastra.resizable(False, False)
 
 canvas = tk.Canvas(fereastra, width=8 * LATURA, height=8 * LATURA)
@@ -150,6 +150,9 @@ canvas.bind("<Button-1>", click)
 panou = tk.Frame(fereastra)
 panou.grid(row=0, column=1, sticky="n", padx=10, pady=10)
 
+tk.Label(panou, text="Adancime cautare:").pack(anchor="w")
+nivel = tk.StringVar(value="3")
+tk.OptionMenu(panou, nivel, "2", "3", "4").pack(anchor="w")
 tk.Button(panou, text="Joc nou", command=joc_nou, width=15).pack(anchor="w", pady=10)
 tk.Label(panou, text="Mutari:").pack(anchor="w")
 lista_mutari = tk.Listbox(panou, width=22, height=20)
